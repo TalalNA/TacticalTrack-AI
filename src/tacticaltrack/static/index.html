@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TacticalTrack AI tests</title>
+    <link rel="stylesheet" href="/assets/learning.css" />
+    <script src="/assets/learning.js" defer></script>
+    <script src="/assets/ai-tests.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/">TacticalTrack AI tests</a>
+      <nav aria-label="Page sections">
+        <a href="#featureTests">Feature tests</a><a href="#training">Training</a
+        ><a href="#prediction">Prediction</a><a href="#history">History</a
+        ><a href="/docs">API</a>
+      </nav>
+      <span class="connection" id="connection">Connecting…</span>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <h1>AI test console</h1>
+          <p>
+            Basic controls for numerical features, fatigue learning and coach
+            advice. Use isolated checks below for the complete algorithm
+            pipeline, or the training controls to collect repeated sessions.
+          </p>
+        </div>
+        <div class="workspace">
+          <label for="dataSource">Data workspace</label
+          ><select id="dataSource">
+            <option value="demonstration">Manual demonstration</option>
+            <option value="measured">Imported sensor recordings</option>
+          </select>
+          <div id="workspaceBadge" class="origin">DEMONSTRATION DATA</div>
+          <p id="workspaceNote">
+            Editable examples, hypothetical answers and models stay in a
+            separate demo database.
+          </p>
+          <button id="quickExamples" class="primary" type="button">
+            Load 4 example sessions
+          </button>
+        </div>
+      </div>
+      <div class="notice" id="message" role="status" aria-live="polite">
+        Start with “Load 4 example sessions” to demonstrate the learning loop.
+        These examples do not establish real fatigue accuracy.
+      </div>
+      <section class="panel" id="featureTests">
+        <h2>1. Check all AI features</h2>
+        <p>
+          Runs disposable tests for Random Forest/CatBoost, shared learning,
+          public transfer, activity history, saving/loading, game label
+          separation and coach rules. Hypothetical labels stay in temporary
+          storage. Your measured-player database and settings are not changed.
+        </p>
+        <div class="button-row">
+          <button id="runAllChecks" type="button">
+            Run all isolated checks</button
+          ><button id="downloadTestResult" type="button" disabled>
+            Download last test JSON
+          </button>
+        </div>
+        <p id="checkStatus" role="status" aria-live="polite">
+          Not run yet. These are software checks, not proof of player accuracy.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Result</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="checkRows"></tbody>
+          </table>
+        </div>
+        <details>
+          <summary>Algorithm comparisons and public baseline</summary>
+          <p id="candidateSummary">
+            Run the isolated checks to compare candidates.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Candidate</th>
+                  <th>Status</th>
+                  <th>Inner-session error /10</th>
+                  <th>Within 1 point</th>
+                </tr>
+              </thead>
+              <tbody id="checkCandidateRows"></tbody>
+            </table>
+          </div>
+          <pre id="publicReplay">Public baseline not checked yet.</pre>
+        </details>
+
+        <h2>2. Inspect movement and coach advice</h2>
+        <p>
+          <strong>Read-only what-if test.</strong> This uses the actual AI
+          functions with the supplied test conditions. It does not save a
+          window, change the active session, or issue real-player advice.
+        </p>
+        <div class="button-row">
+          <select id="testScenario" aria-label="Test scenario">
+            <option value="drift">Outside assigned lane</option>
+            <option value="aligned">Correct assigned lane</option>
+            <option value="boundary">GPS boundary uncertainty</option>
+            <option value="bad_gps">Poor GPS</option>
+            <option value="forward">Forward run</option>
+            <option value="recovery">Recovery run</option>
+            <option value="phase_history">
+              Phase changes during recording
+            </option>
+            <option value="full_session">
+              10-minute full-session example
+            </option></select
+          ><button id="loadTestScenario" type="button">
+            Load test scenario</button
+          ><button id="inspectAiTop" type="button">Run inspection</button>
+        </div>
+        <p id="scenarioExpectation">
+          Or select the current movement window below.
+        </p>
+        <fieldset>
+          <legend>Test input</legend>
+          <div class="two">
+            <div class="field">
+              <label for="testSampleSource">Movement samples</label
+              ><select id="testSampleSource">
+                <option value="current">
+                  Current window from the controls above/below
+                </option>
+                <option value="recording">
+                  Separate test recording / JSON
+                </option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="testRecordingFile"
+                >Load a test recording (does not save it)</label
+              ><input
+                id="testRecordingFile"
+                type="file"
+                accept=".json,application/json"
+              />
+            </div>
+          </div>
+          <details>
+            <summary>Separate test sample JSON</summary>
+            <textarea
+              id="testRecording"
+              rows="6"
+              aria-label="Separate test sample JSON"
+              spellcheck="false"
+            ></textarea>
+          </details>
+          <label class="confirmation"
+            ><input id="testCompleteHistory" type="checkbox" /> This recording
+            includes the session from its start (required for a history-aware
+            model or a whole-session public estimate).</label
+          >
+        </fieldset>
+        <fieldset>
+          <legend>Coach assignment</legend>
+          <div class="two">
+            <div class="field">
+              <label for="testRole">Playing position / role</label
+              ><input id="testRole" value="Right winger" maxlength="80" />
+            </div>
+            <div class="field">
+              <label for="testAttack">Attack direction</label
+              ><select id="testAttack">
+                <option value="increasing_x">Toward larger X</option>
+                <option value="decreasing_x">Toward smaller X</option>
+              </select>
+            </div>
+          </div>
+          <div class="two">
+            <div class="field">
+              <label for="testXMin">Target X minimum (m)</label
+              ><input
+                id="testXMin"
+                type="number"
+                min="0"
+                max="104"
+                value="40"
+              />
+            </div>
+            <div class="field">
+              <label for="testXMax">Target X maximum (m)</label
+              ><input
+                id="testXMax"
+                type="number"
+                min="1"
+                max="105"
+                value="80"
+              />
+            </div>
+            <div class="field">
+              <label for="testYMin">Target Y minimum (m)</label
+              ><input id="testYMin" type="number" min="0" max="67" value="0" />
+            </div>
+            <div class="field">
+              <label for="testYMax">Target Y maximum (m)</label
+              ><input id="testYMax" type="number" min="1" max="68" value="15" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="testCoachText">Coach's instruction</label
+            ><input
+              id="testCoachText"
+              value="Stay in the assigned wide lane."
+              maxlength="500"
+            />
+          </div>
+          <div class="two">
+            <div class="field">
+              <label for="testObjective">Measurable objective</label
+              ><select id="testObjective">
+                <option value="maintain_width">
+                  Maintain assigned width (Y lane)
+                </option>
+                <option value="hold_depth">Hold assigned depth (X band)</option>
+                <option value="occupy_zone">Occupy assigned X/Y zone</option>
+                <option value="forward_runs">Forward runs</option>
+                <option value="recovery_runs">Recovery runs</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="testGoalPhase">Apply instruction during</label
+              ><select id="testGoalPhase">
+                <option value="any">Any phase</option>
+                <option value="in_possession">In possession</option>
+                <option value="out_of_possession">Out of possession</option>
+                <option value="attacking_transition">
+                  Attacking transition
+                </option>
+                <option value="defensive_transition">
+                  Defensive transition
+                </option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="testOccupancy">Target occupancy (%)</label
+              ><input
+                id="testOccupancy"
+                type="number"
+                min="0"
+                max="100"
+                value="70"
+              />
+            </div>
+            <div class="field">
+              <label for="testRunRate"
+                >Minimum runs per minute (run goals)</label
+              ><input
+                id="testRunRate"
+                type="number"
+                min="0.1"
+                max="10"
+                step="0.1"
+                value="2"
+              />
+            </div>
+            <div class="field">
+              <label for="testRunProgress"
+                >Minimum run progress after GPS uncertainty (m)</label
+              ><input
+                id="testRunProgress"
+                type="number"
+                min="3"
+                max="50"
+                value="8"
+              />
+            </div>
+            <div class="field">
+              <label for="testRunSpeed">Minimum run speed (km/h)</label
+              ><input
+                id="testRunSpeed"
+                type="number"
+                min="1"
+                max="40"
+                value="12"
+              />
+            </div>
+            <div class="field">
+              <label for="testMinimumTime"
+                >Minimum reliable observation (s)</label
+              ><input
+                id="testMinimumTime"
+                type="number"
+                min="10"
+                max="300"
+                value="30"
+              />
+            </div>
+            <div class="field">
+              <label for="testGpsLimit">Maximum GPS uncertainty (m)</label
+              ><input
+                id="testGpsLimit"
+                type="number"
+                min="1"
+                max="20"
+                value="5"
+              />
+            </div>
+          </div>
+          <details>
+            <summary>
+              Multiple instructions / phase segments / custom pitch
+            </summary>
+            <p>
+              Optional JSON instruction array replaces the single objective
+              above. Phase segments use absolute sample timestamps, e.g.
+              [{"start_timestamp_s":0,"phase":"in_possession"},{"start_timestamp_s":31,"phase":"out_of_possession"}].
+            </p>
+            <label for="testGoalsJson"
+              >Instruction array (leave blank for the form)</label
+            ><textarea id="testGoalsJson" rows="4" spellcheck="false"></textarea
+            ><label for="testPhaseSegments"
+              >Phase segment array (leave blank to declare the whole recording
+              one phase)</label
+            ><textarea
+              id="testPhaseSegments"
+              rows="3"
+              spellcheck="false"
+            ></textarea>
+            <div class="two">
+              <div class="field">
+                <label for="testPitchLength">Pitch length (m)</label
+                ><input
+                  id="testPitchLength"
+                  type="number"
+                  min="20"
+                  max="120"
+                  value="105"
+                />
+              </div>
+              <div class="field">
+                <label for="testPitchWidth">Pitch width (m)</label
+                ><input
+                  id="testPitchWidth"
+                  type="number"
+                  min="10"
+                  max="90"
+                  value="68"
+                />
+              </div>
+            </div>
+          </details>
+        </fieldset>
+        <fieldset>
+          <legend>Observed phase and test conditions</legend>
+          <div class="two">
+            <div class="field">
+              <label for="testCurrentPhase"
+                >Current phase (also labels the whole recording unless segments
+                are supplied)</label
+              ><select id="testCurrentPhase">
+                <option value="in_possession">In possession</option>
+                <option value="out_of_possession">Out of possession</option>
+                <option value="attacking_transition">
+                  Attacking transition
+                </option>
+                <option value="defensive_transition">
+                  Defensive transition
+                </option>
+                <option value="unknown">Unknown</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="testFatigueMode"
+                >Fatigue input for this what-if test</label
+              ><select id="testFatigueMode">
+                <option value="unavailable">Unavailable</option>
+                <option value="active_model">
+                  Active model in selected data workspace
+                </option>
+                <option value="manual_simulation">
+                  Manual hypothetical fatigue
+                </option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="testFatigue"
+                >Hypothetical fatigue /10 (manual simulation only)</label
+              ><input
+                id="testFatigue"
+                type="number"
+                min="0"
+                max="10"
+                step="0.5"
+                value="3"
+              />
+            </div>
+            <div class="field">
+              <label for="testRpe"
+                >Hypothetical reported exertion /10 (optional)</label
+              ><input id="testRpe" type="number" min="0" max="10" step="0.5" />
+            </div>
+            <div class="field">
+              <label for="testLane">Coach-observed forward lane</label
+              ><select id="testLane">
+                <option value="unknown">Unknown</option>
+                <option value="clear">Clear</option>
+                <option value="blocked">Blocked</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="testResponse">Response to instructions</label
+              ><select id="testResponse">
+                <option value="unknown">Unknown</option>
+                <option value="normal">Normal</option>
+                <option value="poor">Poor</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="testRecovery">Recovery minutes</label
+              ><input
+                id="testRecovery"
+                type="number"
+                min="0"
+                max="120"
+                step="0.5"
+                value="0"
+              />
+            </div>
+            <div class="field">
+              <label for="testRecoveryTrend">Recovery trend</label
+              ><select id="testRecoveryTrend">
+                <option value="unknown">Unknown</option>
+                <option value="improving">Improving</option>
+                <option value="not_improving">Not improving</option>
+              </select>
+            </div>
+          </div>
+          <label class="confirmation"
+            ><input id="testPersistent" type="checkbox" /> Simulate persistent
+            high fatigue</label
+          ><label class="confirmation"
+            ><input id="testPain" type="checkbox" /> Simulate pain or
+            dizziness</label
+          ><label class="confirmation"
+            ><input id="testUnresponsive" type="checkbox" /> Simulate
+            unresponsiveness</label
+          >
+        </fieldset>
+        <button id="inspectAi" type="button">
+          Run read-only AI inspection
+        </button>
+        <div id="testResults">
+          <p id="testSummary" role="status" aria-live="polite">
+            No inspection yet.
+          </p>
+          <div class="charts">
+            <div>
+              <h3>Reliable heatmap and assigned zone</h3>
+              <canvas
+                id="testHeatmap"
+                width="420"
+                height="272"
+                aria-label="Tactical test heatmap and assigned zone"
+              ></canvas>
+            </div>
+            <div>
+              <h3>Fatigue, history and public model</h3>
+              <pre id="testNumbers">No result yet.</pre>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Goal</th>
+                  <th>Status</th>
+                  <th>Observed</th>
+                  <th>Target</th>
+                  <th>Reliable seconds</th>
+                  <th>Actionable now</th>
+                </tr>
+              </thead>
+              <tbody id="testGoalRows"></tbody>
+            </table>
+          </div>
+          <h3>Suggested coach advice (test output)</h3>
+          <ul id="testAdvice"></ul>
+          <details>
+            <summary>All numerical features</summary>
+            <pre id="testFeatureValues"></pre>
+          </details>
+          <details>
+            <summary>Complete test JSON</summary>
+            <pre id="testRaw"></pre>
+          </details>
+        </div>
+      </section>
+      <div class="overview" aria-label="Learning progress">
+        <div>
+          <span>Completed training sessions</span
+          ><strong id="sessionCount">0 <small>/ 4 minimum</small></strong>
+        </div>
+        <div>
+          <span>Saved fatigue answers</span
+          ><strong id="labelCount">0 <small>/ 20 minimum</small></strong>
+        </div>
+        <div>
+          <span>Active personal model</span
+          ><strong id="modelState">Not trained</strong
+          ><small id="modelVersion">Waiting for labeled sessions</small>
+        </div>
+        <div>
+          <span>Unseen-session error</span><strong id="modelError">—</strong
+          ><small id="modelBaseline">No evaluation yet</small>
+        </div>
+      </div>
+      <div class="layout">
+        <aside>
+          <section class="panel">
+            <div class="section-title">
+              <span class="step">01</span>
+              <h2>Player & sensor window</h2>
+            </div>
+            <p class="muted">These same inputs feed both sections.</p>
+            <div class="field">
+              <label for="playerId">Player ID / jersey number</label
+              ><input id="playerId" value="7" maxlength="64" required />
+            </div>
+            <div class="two">
+              <div class="field">
+                <label for="height">Height <span>cm</span></label
+                ><input
+                  id="height"
+                  type="number"
+                  min="100"
+                  max="250"
+                  step="0.1"
+                  value="180"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="weight">Weight <span>kg</span></label
+                ><input
+                  id="weight"
+                  type="number"
+                  min="25"
+                  max="250"
+                  step="0.1"
+                  value="75"
+                  required
+                />
+              </div>
+            </div>
+            <div id="manualEditor">
+              <div class="editor-heading">
+                <h3>Manual sensor controls</h3>
+                <span class="mini-label">30-SECOND WINDOW</span>
+              </div>
+              <div class="preset-buttons">
+                <button id="lowPreset" class="subtle" type="button">
+                  Low movement</button
+                ><button id="highPreset" class="subtle" type="button">
+                  High movement
+                </button>
+              </div>
+              <form id="sensorForm">
+                <div class="field">
+                  <label for="speed">Target speed <span>km/h</span></label
+                  ><input
+                    id="speed"
+                    type="number"
+                    min="0"
+                    max="36"
+                    step="0.5"
+                    value="14"
+                    required
+                  />
+                </div>
+                <div class="two">
+                  <div class="field">
+                    <label for="acceleration"
+                      >Acceleration <span>m/s²</span></label
+                    ><input
+                      id="acceleration"
+                      type="number"
+                      min="0.1"
+                      max="5"
+                      step="0.1"
+                      value="1.5"
+                      required
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="braking">Deceleration <span>m/s²</span></label
+                    ><input
+                      id="braking"
+                      type="number"
+                      min="0.1"
+                      max="5"
+                      step="0.1"
+                      value="1.8"
+                      required
+                    />
+                  </div>
+                </div>
+                <div class="two">
+                  <div class="field">
+                    <label for="cycles">Run / stop cycles</label
+                    ><input
+                      id="cycles"
+                      type="number"
+                      min="1"
+                      max="6"
+                      step="1"
+                      value="2"
+                      required
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="distance"
+                      >Prior distance covered <span>km</span></label
+                    ><input
+                      id="distance"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                      value="0"
+                      required
+                    />
+                  </div>
+                </div>
+                <div class="two">
+                  <div class="field">
+                    <label for="x">Starting X <span>m</span></label
+                    ><input
+                      id="x"
+                      type="number"
+                      min="0"
+                      max="105"
+                      step="1"
+                      value="20"
+                      required
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="y">Starting Y <span>m</span></label
+                    ><input
+                      id="y"
+                      type="number"
+                      min="0"
+                      max="68"
+                      step="1"
+                      value="34"
+                      required
+                    />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="movement">Movement direction</label
+                  ><select id="movement">
+                    <option value="lengthwise">Along pitch length ↔</option>
+                    <option value="widthwise">Across pitch width ↕</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="accuracy">GPS uncertainty <span>m</span></label
+                  ><input
+                    id="accuracy"
+                    type="number"
+                    min="0.1"
+                    max="50"
+                    step="0.5"
+                    value="2"
+                    required
+                  />
+                </div>
+              </form>
+              <p id="controlFeedback" role="status" aria-live="polite"></p>
+              <p class="fine">
+                Controls generate an editable movement example. Requested peak
+                speed may be limited by the acceleration, braking and cycle
+                duration. Prior distance plus movement in this window is supplied
+                as cumulative distance when the saved model was trained with it.
+              </p>
+            </div>
+            <div id="measuredEditor" hidden>
+              <div class="editor-heading"><h3>Import a sensor window</h3></div>
+              <label class="upload" for="sensorFile"
+                >Choose a JSON recording<input
+                  id="sensorFile"
+                  type="file"
+                  accept=".json,application/json"
+              /></label>
+              <p id="fileName" class="fine">
+                Use timestamped km/h, km, m/s² and pitch X/Y samples. No
+                wearable is connected automatically.
+              </p>
+              <button id="copyToDemo" class="subtle" type="button" disabled>
+                Make an editable demo copy
+              </button>
+            </div>
+            <details>
+              <summary>Sample values / advanced JSON</summary>
+              <p class="fine" id="rawHint">
+                Edit actual sample values in the demo workspace, or use the
+                controls above.
+              </p>
+              <textarea
+                id="rawSamples"
+                rows="10"
+                aria-label="Sensor sample JSON"
+                spellcheck="false"
+              ></textarea
+              ><button id="applyJson" class="subtle" type="button">
+                Apply edited samples</button
+              ><button id="downloadSamples" class="subtle" type="button">
+                Download this window
+              </button>
+            </details>
+          </section>
+          <section class="panel starter" id="examplePanel">
+            <span class="mini-label">FICTIONAL EXAMPLES</span>
+            <h2>See cumulative learning</h2>
+            <p>
+              Load four fictional sessions, each with six movement examples,
+              independently varied prior distance (0–10 km), and hypothetical
+              fatigue answers. Watch the same learner accumulate
+              data and activate a demo model.
+            </p>
+            <button id="seedExamples" class="primary" type="button">
+              Load 4 example sessions</button
+            ><button id="extraSession" class="subtle" type="button">
+              Add one more example session
+            </button>
+            <div id="seedProgress" class="fine" aria-live="polite">
+              Separate storage. Real player records are untouched.
+            </div>
+            <p class="fine">
+              “Stacking” here means accumulating sessions for retraining. This
+              default for new personal models is a 50/50 Random Forest and
+              Linear SVR blend. Completed, answered sessions update both models.
+              The isolated checks also compare other algorithms and shared-player models.
+            </p>
+          </section>
+        </aside>
+        <div class="main-column">
+          <section class="panel window-panel">
+            <div class="panel-top">
+              <div>
+                <span class="mini-label"
+                  >CURRENT INPUT · USED BY BOTH SECTIONS</span
+                >
+                <h2>The movement behind the answer</h2>
+              </div>
+              <button id="refreshWindow" class="subtle" type="button">
+                Refresh window
+              </button>
+            </div>
+            <div id="windowMetrics" class="window-metrics"></div>
+            <div class="charts">
+              <div>
+                <div class="chart-label">Speed over time <span>km/h</span></div>
+                <canvas
+                  id="speedChart"
+                  width="680"
+                  height="150"
+                  aria-label="Current window speed chart"
+                ></canvas>
+              </div>
+              <div>
+                <div class="chart-label">
+                  Position on pitch <span>105 × 68 m</span>
+                </div>
+                <canvas
+                  id="pitchChart"
+                  width="420"
+                  height="260"
+                  aria-label="Current window pitch positions"
+                ></canvas>
+              </div>
+            </div>
+          </section>
+          <div class="workflows">
+            <section class="panel training-panel" id="training">
+              <div class="section-title">
+                <span class="step amber">02</span>
+                <div>
+                  <span class="mini-label">COLLECT THE TRAINING TARGET</span>
+                  <h2>Training session</h2>
+                </div>
+              </div>
+              <p>
+                Based on this movement window,
+                <strong>how fatigued do you feel?</strong>
+              </p>
+              <div class="question">
+                <label for="fatigueAnswer" id="answerLabel"
+                  >Hypothetical fatigue answer</label
+                >
+                <div class="rating">
+                  <input
+                    id="fatigueAnswer"
+                    type="number"
+                    min="0"
+                    max="10"
+                    step="0.5"
+                    value="5"
+                    aria-label="Fatigue answer from zero to ten"
+                  /><span>/ 10</span>
+                </div>
+                <input
+                  id="fatigueSlider"
+                  type="range"
+                  min="0"
+                  max="10"
+                  step="0.5"
+                  value="5"
+                  aria-label="Adjust training fatigue answer"
+                />
+                <div class="scale">
+                  <span>0 · no fatigue</span><span>10 · maximum fatigue</span>
+                </div>
+                <p class="fine" id="answerHelp">
+                  This answer trains a future model after saving and retraining.
+                  It never directly changes the current prediction.
+                </p>
+              </div>
+              <label class="confirmation" id="reportConfirmation" hidden
+                ><input id="confirmedAnswer" type="checkbox" /> This answer was
+                reported by the player for this measurement window.</label
+              >
+              <div class="field">
+                <label for="trainingSession">Training session ID</label
+                ><input
+                  id="trainingSession"
+                  maxlength="64"
+                  aria-label="Training session ID"
+                />
+              </div>
+              <div class="button-row">
+                <button id="startTraining" class="subtle" type="button">
+                  Start session</button
+                ><button
+                  id="saveTraining"
+                  class="primary amber-button"
+                  type="button"
+                >
+                  Save window + answer
+                </button>
+              </div>
+              <button id="finishTraining" class="full subtle" type="button">
+                Finish session & update personal model</button
+              ><button
+                id="restartTraining"
+                class="full subtle restart-button"
+                type="button"
+              >
+                Restart training session
+              </button>
+              <p class="fine" id="restartHelp">
+                Starts a fresh session. Previous completed sessions and learned
+                experience are kept; unfinished restarted samples are excluded
+                from training.
+              </p>
+              <div class="session-note" id="trainingNote">
+                Start a session, save several labeled windows, then finish it.
+              </div>
+              <div class="flow">
+                <span>Sensor features</span><b>+</b><span>Player answer</span
+                ><b>→</b><span>Training database</span>
+              </div>
+            </section>
+            <section class="panel prediction-panel" id="prediction">
+              <div class="section-title">
+                <span class="step cyan">03</span>
+                <div>
+                  <span class="mini-label">NO FATIGUE ANSWER REQUIRED</span>
+                  <h2>Game prediction</h2>
+                </div>
+              </div>
+              <p>
+                The active personal model reads the current sensor window. Your
+                training answer is <strong>not an input</strong>.
+              </p>
+              <div class="prediction-display">
+                <span id="predictionValue">—</span><small>/ 10</small
+                ><span id="predictionClass" class="prediction-tag"
+                  >Model needed</span
+                >
+              </div>
+              <meter
+                id="predictionMeter"
+                min="0"
+                max="10"
+                low="3"
+                high="6"
+                optimum="0"
+                value="0"
+                aria-label="Estimated fatigue from zero to ten"
+              ></meter>
+              <div
+                id="updateStatus"
+                class="session-note"
+                role="status"
+                aria-live="polite"
+              >
+                Waiting for a sensor window.
+              </div>
+              <p id="predictionNote" class="fine">
+                Collect enough labeled sessions or load the separate
+                demonstration examples.
+              </p>
+              <div class="button-row">
+                <button id="predictButton" class="primary" type="button">
+                  Predict current window</button
+                ><button
+                  id="pinPrediction"
+                  class="subtle"
+                  type="button"
+                  disabled
+                >
+                  Pin for comparison
+                </button>
+              </div>
+              <div id="comparison" class="comparison" hidden></div>
+              <details class="calculation-panel" open>
+                <summary>Equation used for this prediction</summary>
+                <div id="liveEquation" class="equation">
+                  F(x) = 0.5 × RF(x) + 0.5 × Linear SVR(x)
+                </div>
+                <p class="fine">
+                  The trace follows the selected model. The new blend gives
+                  each model's bounded estimate a 50% weight. Both models learn
+                  from this player's answers; there is no fixed physiological
+                  speed-to-fatigue coefficient.
+                </p>
+                <p id="inputNotice" class="fine"></p>
+                <details>
+                  <summary>
+                    Actual model component outputs
+                  </summary>
+                  <pre id="treeTrace">
+Train a personal model to inspect the calculation.</pre
+                  >
+                </details>
+                <p class="fine">
+                  Display bands: Normal ≤3; Moderate &gt;3–6; High &gt;6. The
+                  number can change while its band stays the same.
+                  <a href="/prediction-equation" target="_blank"
+                    >Full equation explanation ↗</a
+                  >
+                  ·
+                  <a
+                    href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestRegressor.html"
+                    target="_blank"
+                    rel="noreferrer"
+                    >Algorithm source ↗</a
+                  >
+                </p>
+              </details>
+              <details>
+                <summary>Record a game window</summary>
+                <div class="field">
+                  <label for="gameSession">Game session ID</label
+                  ><input id="gameSession" maxlength="64" />
+                </div>
+                <button id="saveGame" class="subtle" type="button">
+                  Save game prediction</button
+                ><button id="finishGame" class="subtle" type="button">
+                  Finish game
+                </button>
+                <p class="fine">
+                  Game estimates are saved separately from reported answers and
+                  do not become training labels.
+                </p>
+                <div id="gameNote" class="session-note">
+                  No game session is active.
+                </div>
+              </details>
+              <div class="flow">
+                <span>Sensor features</span><b>→</b><span>Personal model</span
+                ><b>→</b><span>Estimate</span>
+              </div>
+            </section>
+          </div>
+          <section class="panel" id="history">
+            <div class="panel-top">
+              <div>
+                <span class="mini-label">CUMULATIVE TRAINING DATA</span>
+                <h2>Learning history</h2>
+              </div>
+              <button id="refreshHistory" class="subtle" type="button">
+                Refresh progress
+              </button>
+            </div>
+            <div id="learningStatus" class="session-note">
+              No completed training sessions yet.
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Session</th>
+                    <th>Mode</th>
+                    <th>Windows</th>
+                    <th>Answers</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="sessionRows"></tbody>
+              </table>
+            </div>
+            <details>
+              <summary>Saved values and fatigue answers</summary>
+              <p class="fine">
+                Last 20 saved windows. A prediction is never substituted for the
+                reported answer.
+              </p>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Session</th>
+                      <th>Mean km/h</th>
+                      <th>Acceleration</th>
+                      <th>Braking</th>
+                      <th>Reported /10</th>
+                      <th>Predicted /10</th>
+                    </tr>
+                  </thead>
+                  <tbody id="windowRows"></tbody>
+                </table>
+              </div>
+            </details>
+            <details>
+              <summary>Model versions & evaluation</summary>
+              <p class="fine">
+                Error is measured before an approved candidate is refitted on
+                all labeled sessions. The next new session checks that updated
+                version.
+              </p>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Version</th>
+                      <th>Training rows</th>
+                      <th>Sessions</th>
+                      <th>Test error /10</th>
+                      <th>Baseline /10</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="modelRows"></tbody>
+                </table>
+              </div>
+            </details>
+          </section>
+          <details class="panel">
+            <summary>What exactly enters the model?</summary>
+            <p class="fine">
+              Acceleration and braking are separate numerical features. Position
+              and calibrated IMU metrics are included when available.
+              Height/weight may have no learned effect if they never varied in
+              the training data. Forest predictions can remain unchanged for
+              small parameter changes.
+            </p>
+            <details>
+              <summary>Active model selection and evaluation JSON</summary>
+              <pre id="activeModelDetails">No active model.</pre>
+            </details>
+            <p id="modelInputNote" class="fine"></p>
+            <pre id="featureValues">No current window.</pre>
+          </details>
+        </div>
+      </div>
+      <footer>
+        Local AI test console · Manual examples demonstrate software behavior,
+        not real athlete accuracy. <a href="/docs">API documentation ↗</a>
+        <a href="/methodology">Methodology ↗</a>
+      </footer>
+    </main>
+  </body>
+</html>
